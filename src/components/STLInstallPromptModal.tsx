@@ -1,10 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { Download, Smartphone, Share, MoreVertical, CheckCircle2, X } from 'lucide-react';
+import {
+  Download,
+  Smartphone,
+  Share,
+  MoreVertical,
+  CheckCircle2,
+  ExternalLink,
+  X,
+} from 'lucide-react';
 
 interface STLInstallPromptModalProps {
   isOpen: boolean;
   isInstallable: boolean;
   isIOS: boolean;
+  isInIframe?: boolean;
   onInstall: () => Promise<'accepted' | 'dismissed' | 'unavailable'>;
   onMarkInstalled: () => void;
   onCancel: () => void;
@@ -14,6 +23,7 @@ export const STLInstallPromptModal: React.FC<STLInstallPromptModalProps> = ({
   isOpen,
   isInstallable,
   isIOS,
+  isInIframe = false,
   onInstall,
   onMarkInstalled,
   onCancel,
@@ -44,7 +54,6 @@ export const STLInstallPromptModal: React.FC<STLInstallPromptModalProps> = ({
       }
     }
 
-    // Fallback instructions for iOS Safari or browsers without native prompt support
     setShowManualSteps(true);
   };
 
@@ -56,7 +65,7 @@ export const STLInstallPromptModal: React.FC<STLInstallPromptModalProps> = ({
       aria-labelledby="install-app-title"
     >
       <div className="bg-white border border-slate-200 rounded-lg shadow-xl max-w-md w-full overflow-hidden text-slate-900">
-        {/* Formal Header */}
+        {/* Header */}
         <div className="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <img
@@ -69,7 +78,7 @@ export const STLInstallPromptModal: React.FC<STLInstallPromptModalProps> = ({
                 id="install-app-title"
                 className="font-display text-sm sm:text-base font-bold text-slate-900 leading-tight"
               >
-                Install STL Mobile App
+                Install STL App
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
                 Unity Earning E-Learning Platform
@@ -91,21 +100,19 @@ export const STLInstallPromptModal: React.FC<STLInstallPromptModalProps> = ({
         {/* Body */}
         <div className="p-5 space-y-4">
           {!showManualSteps ? (
-            <div className="space-y-3">
-              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-md flex items-start gap-3">
-                <Smartphone className="w-5 h-5 text-[#0F294A] shrink-0 mt-0.5" />
-                <div className="text-xs text-slate-700 leading-relaxed space-y-1">
-                  <p className="font-semibold text-slate-900">
-                    Download &amp; install the portal directly on your phone.
-                  </p>
-                  <p>
-                    Install this app to launch your STL Attendance Portal directly from your home screen without opening a browser.
-                  </p>
-                </div>
+            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-md flex items-start gap-3">
+              <Smartphone className="w-5 h-5 text-[#0F294A] shrink-0 mt-0.5" />
+              <div className="text-xs text-slate-700 leading-relaxed space-y-1">
+                <p className="font-semibold text-slate-900">
+                  Download &amp; install the app on your phone
+                </p>
+                <p>
+                  Tap <strong>Install</strong> to add the STL Attendance Portal directly to your phone as an app.
+                </p>
               </div>
             </div>
           ) : (
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-md space-y-2.5 text-xs text-slate-700">
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-md space-y-3 text-xs text-slate-700">
               <div className="font-semibold text-slate-900 flex items-center gap-2">
                 {isIOS ? (
                   <>
@@ -115,12 +122,27 @@ export const STLInstallPromptModal: React.FC<STLInstallPromptModalProps> = ({
                 ) : (
                   <>
                     <MoreVertical className="w-4 h-4 text-[#0F294A]" />
-                    <span>Add to Phone Home Screen</span>
+                    <span>Install from Browser Menu</span>
                   </>
                 )}
               </div>
 
-              {isIOS ? (
+              {isInIframe ? (
+                <div className="space-y-2.5">
+                  <p className="leading-relaxed">
+                    Browser security prevents direct installation inside an embedded preview. Open this link directly in <strong>Chrome</strong> or <strong>Safari</strong> to install it on your phone:
+                  </p>
+                  <a
+                    href={typeof window !== 'undefined' ? window.location.href : '/'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full min-h-[40px] px-4 rounded-md bg-[#0F294A] hover:bg-[#1E3A5F] text-white font-semibold text-xs inline-flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <span>Open in Browser</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              ) : isIOS ? (
                 <ol className="list-decimal list-inside space-y-1.5 leading-relaxed">
                   <li>
                     Tap the <strong>Share</strong> button in the Safari toolbar.
@@ -129,16 +151,16 @@ export const STLInstallPromptModal: React.FC<STLInstallPromptModalProps> = ({
                     Scroll down and select <strong>Add to Home Screen</strong>.
                   </li>
                   <li>
-                    Tap <strong>Add</strong> in the top-right corner to finish installing.
+                    Tap <strong>Add</strong> in the top-right corner to install.
                   </li>
                 </ol>
               ) : (
                 <ol className="list-decimal list-inside space-y-1.5 leading-relaxed">
                   <li>
-                    Open this portal directly in your phone&apos;s <strong>Chrome</strong> or <strong>Edge</strong> browser.
+                    Tap the browser menu (<strong>⋮</strong>) in the top-right corner of Chrome / Edge.
                   </li>
                   <li>
-                    Tap the browser menu (<strong>⋮</strong>) and select <strong>Install app</strong> or <strong>Add to Home screen</strong>.
+                    Select <strong>Install app</strong> or <strong>Add to Home screen</strong> and confirm.
                   </li>
                 </ol>
               )}
@@ -167,16 +189,16 @@ export const STLInstallPromptModal: React.FC<STLInstallPromptModalProps> = ({
               <Download className="w-3.5 h-3.5" />
               <span>{isPrompting ? 'Installing...' : 'Install'}</span>
             </button>
-          ) : (
+          ) : isIOS && !isInIframe ? (
             <button
               type="button"
               onClick={onMarkInstalled}
               className="min-h-[40px] px-5 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs transition-colors inline-flex items-center gap-2"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Done, Installed</span>
+              <span>Added to Home Screen</span>
             </button>
-          )}
+          ) : null}
         </div>
       </div>
     </div>

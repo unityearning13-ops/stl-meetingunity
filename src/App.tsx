@@ -46,9 +46,17 @@ export default function App() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalRole, setAuthModalRole] = useState<'ADMIN' | 'STL'>('STL');
   const [installModalOpen, setInstallModalOpen] = useState(false);
+  const [dismissedInCurrentView, setDismissedInCurrentView] = useState(false);
   const [guestMenuOpen, setGuestMenuOpen] = useState(false);
 
-  const { isInstallable, isInstalled, isIOS, install, markAsInstalled } = usePWAInstall();
+  const {
+    isInstallable,
+    isInstalled,
+    isIOS,
+    isInIframe,
+    install,
+    markAsInstalled,
+  } = usePWAInstall();
 
   // Firestore real-time state
   const [settings, setSettings] = useState<SystemSettings>({
@@ -100,24 +108,16 @@ export default function App() {
     };
   }, []);
 
-  // Automatically hide install prompt if app becomes installed, or show once on STL session boot if not installed
+  // Automatically hide install prompt if app becomes installed, or show whenever STL is logged in and not installed
   useEffect(() => {
     if (isInstalled) {
       setInstallModalOpen(false);
       return;
     }
-    if (session?.role === 'STL' && !isLoading) {
-      let dismissedInTab = false;
-      try {
-        dismissedInTab = sessionStorage.getItem('unity_pwa_prompt_dismissed') === 'true';
-      } catch {
-        dismissedInTab = false;
-      }
-      if (!dismissedInTab && !checkIfAppAlreadyInstalled()) {
-        setInstallModalOpen(true);
-      }
+    if (session?.role === 'STL' && !isLoading && !dismissedInCurrentView) {
+      setInstallModalOpen(true);
     }
-  }, [isInstalled, session, isLoading]);
+  }, [isInstalled, session, isLoading, dismissedInCurrentView]);
 
   const handleLoginSuccess = (newSession: AuthSession) => {
     setSession(newSession);
@@ -136,11 +136,7 @@ export default function App() {
       setInstallModalOpen(false);
     } else {
       setActiveView('attendance');
-      try {
-        sessionStorage.removeItem('unity_pwa_prompt_dismissed');
-      } catch {
-        // ignore
-      }
+      setDismissedInCurrentView(false);
       if (!isInstalled && !checkIfAppAlreadyInstalled()) {
         setInstallModalOpen(true);
       }
@@ -150,6 +146,7 @@ export default function App() {
   const handleLogout = () => {
     setSession(null);
     setInstallModalOpen(false);
+    setDismissedInCurrentView(false);
     setGuestMenuOpen(false);
     try {
       localStorage.removeItem('unity_attendance_session');
@@ -205,12 +202,13 @@ export default function App() {
         />
       )}
 
-      {/* STL Mobile App Install Popup (shown on STL login only if not already installed) */}
+      {/* STL Mobile App Install Popup (shown on STL login whenever not installed) */}
       {session?.role === 'STL' && !isInstalled && (
         <STLInstallPromptModal
           isOpen={installModalOpen}
           isInstallable={isInstallable}
           isIOS={isIOS}
+          isInIframe={isInIframe}
           onInstall={install}
           onMarkInstalled={() => {
             markAsInstalled();
@@ -218,11 +216,7 @@ export default function App() {
             showToast('App installed successfully.');
           }}
           onCancel={() => {
-            try {
-              sessionStorage.setItem('unity_pwa_prompt_dismissed', 'true');
-            } catch {
-              // ignore
-            }
+            setDismissedInCurrentView(true);
             setInstallModalOpen(false);
           }}
         />

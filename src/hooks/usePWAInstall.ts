@@ -5,7 +5,8 @@ export interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
-const INSTALLED_STORAGE_KEY = 'unity_pwa_installed';
+const INSTALLED_STORAGE_KEY = 'unity_pwa_app_installed_v2';
+const LEGACY_STORAGE_KEY = 'unity_pwa_installed';
 
 let globalDeferredPrompt: BeforeInstallPromptEvent | null = null;
 const promptListeners = new Set<() => void>();
@@ -15,9 +16,22 @@ function notifyPromptListeners() {
 }
 
 if (typeof window !== 'undefined') {
+  // Clean up any stale legacy install flag from earlier builds
+  try {
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+
   window.addEventListener('beforeinstallprompt', (e: Event) => {
     e.preventDefault();
     globalDeferredPrompt = e as BeforeInstallPromptEvent;
+    // If beforeinstallprompt fired, browser guarantees the app is NOT installed
+    try {
+      localStorage.removeItem(INSTALLED_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
     notifyPromptListeners();
   });
 
@@ -26,7 +40,7 @@ if (typeof window !== 'undefined') {
     try {
       localStorage.setItem(INSTALLED_STORAGE_KEY, 'true');
     } catch {
-      // ignore storage quota errors
+      // ignore
     }
     notifyPromptListeners();
   });
@@ -40,6 +54,9 @@ export function checkIfAppAlreadyInstalled(): boolean {
     (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
 
   if (isStandalone) return true;
+
+  // If browser gave us a native install prompt, it is definitely not installed
+  if (globalDeferredPrompt) return false;
 
   try {
     if (localStorage.getItem(INSTALLED_STORAGE_KEY) === 'true') {
@@ -60,17 +77,23 @@ export function usePWAInstall() {
     checkIfAppAlreadyInstalled()
   );
   const [isIOS, setIsIOS] = useState(false);
+  const [isInIframe, setIsInIframe] = useState(false);
 
   useEffect(() => {
     const syncState = () => {
       setDeferredPrompt(globalDeferredPrompt);
-      if (checkIfAppAlreadyInstalled()) {
-        setIsInstalled(true);
-      }
+      setIsInstalled(checkIfAppAlreadyInstalled());
     };
 
     promptListeners.add(syncState);
     syncState();
+
+    // Detect iframe embedding
+    try {
+      setIsInIframe(window.self !== window.top);
+    } catch {
+      setIsInIframe(true);
+    }
 
     // Detect iOS / iPadOS devices
     const ua = window.navigator.userAgent.toLowerCase();
@@ -79,11 +102,15 @@ export function usePWAInstall() {
       (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
     setIsIOS(isIOSDevice);
 
-    // Check Chromium getInstalledRelatedApps if supported
+    // Check Chromium getInstalledRelatedApps if supported (outside standalone)
     const navWithRelated = window.navigator as Navigator & {
       getInstalledRelatedApps?: () => Promise<Array<{ platform?: string }>>;
     };
-    if (typeof navWithRelated.getInstalledRelatedApps === 'function') {
+    const isStandaloneNow =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+    if (!isStandaloneNow && typeof navWithRelated.getInstalledRelatedApps === 'function') {
       navWithRelated
         .getInstalledRelatedApps()
         .then((apps) => {
@@ -94,6 +121,17 @@ export function usePWAInstall() {
               // ignore
             }
             setIsInstalled(true);
+          } else if (Array.isArray(apps) && apps.length === 0 && !globalDeferredPrompt) {
+            // If Chromium checked related apps and found none installed, ensure we don't hold a false positive
+            // (Keep manual confirmation only on iOS where getInstalledRelatedApps doesn't exist)
+            if (!isIOSDevice) {
+              try {
+                localStorage.removeItem(INSTALLED_STORAGE_KEY);
+              } catch {
+                // ignore
+              }
+              setIsInstalled(false);
+            }
           }
         })
         .catch(() => {
@@ -101,7 +139,6 @@ export function usePWAInstall() {
         });
     }
 
-    // Listen for display-mode changes
     const mediaQuery = window.matchMedia('(display-mode: standalone)');
     const handleDisplayModeChange = (e: MediaQueryListEvent) => {
       if (e.matches) {
@@ -156,6 +193,7 @@ export function usePWAInstall() {
     isInstallable: !!deferredPrompt,
     isInstalled,
     isIOS,
+    isInIframe,
     install,
     markAsInstalled,
   };

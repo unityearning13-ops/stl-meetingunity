@@ -22,6 +22,17 @@ export default defineConfig(() => {
           display: 'standalone',
           start_url: '/',
           scope: '/',
+          prefer_related_applications: false,
+          related_applications: [
+            {
+              platform: 'webapp',
+              url: 'https://ais-pre-sia4eqx3cn6meeje5eo7dj-537537926280.asia-east1.run.app/manifest.webmanifest',
+            },
+            {
+              platform: 'webapp',
+              url: 'https://ais-dev-sia4eqx3cn6meeje5eo7dj-537537926280.asia-east1.run.app/manifest.webmanifest',
+            },
+          ],
           icons: [
             {
               src: '/pwa-192x192.png',
