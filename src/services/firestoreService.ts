@@ -121,13 +121,19 @@ export function subscribeTransactions(callback: (txs: Transaction[]) => void) {
 }
 
 // STL CRUD
-export async function createSTL(data: { name: string; phone: string; password: string }): Promise<string> {
-  const id = 'stl_' + Date.now();
+export async function createSTL(data: {
+  name: string;
+  phone: string;
+  password: string;
+  parentStlId?: string;
+}): Promise<string> {
+  const id = 'stl_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
   const stlDoc: STL = {
     id,
     name: data.name.trim(),
     phone: data.phone.trim(),
     password: data.password.trim(),
+    ...(data.parentStlId ? { parentStlId: data.parentStlId } : {}),
     createdAt: new Date().toISOString(),
   };
   await setDoc(doc(db, 'stls', id), stlDoc);
@@ -155,7 +161,7 @@ export async function deleteSTL(id: string, memberIdsToDelete: string[] = []): P
 
 // Member CRUD
 export async function createMember(data: Omit<Member, 'id' | 'createdAt'>): Promise<string> {
-  const id = 'mem_' + Date.now();
+  const id = 'mem_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
   const newMember: Member = {
     ...data,
     id,

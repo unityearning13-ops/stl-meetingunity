@@ -10,7 +10,6 @@ import {
   Save,
   Trash2,
   AlertTriangle,
-  RotateCcw,
   Users,
 } from 'lucide-react';
 import { STL, Member, Attendance, AttendanceStatus, SystemSettings } from '../types';
@@ -51,13 +50,11 @@ export const AdminSTLAttendanceModal: React.FC<AdminSTLAttendanceModalProps> = (
   const [isDeleting, setIsDeleting] = useState(false);
   const [alertMsg, setAlertMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // 10-Second Pending Countdown & Cooldown
   const [countdown, setCountdown] = useState<number | null>(null);
   const [cooldown, setCooldown] = useState<number | null>(null);
-  const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const cooldownTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const countdownTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cooldownTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Custom Confirm Modal State
   const [confirmConfig, setConfirmConfig] = useState<{
     isOpen: boolean;
     title: string;
@@ -83,27 +80,28 @@ export const AdminSTLAttendanceModal: React.FC<AdminSTLAttendanceModalProps> = (
     } else if (stls.length > 0 && !selectedSTLId) {
       setSelectedSTLId(stls[0].id);
     }
-  }, [stl, stls]);
+  }, [stl, stls, selectedSTLId]);
 
-  const activeSTL = useMemo(() => {
-    return stls.find((s) => s.id === selectedSTLId) || null;
-  }, [stls, selectedSTLId]);
+  const activeSTL = useMemo(
+    () => stls.find((s) => s.id === selectedSTLId) || null,
+    [stls, selectedSTLId]
+  );
 
-  // Members under this STL
   const stlMembers = useMemo(() => {
     if (!selectedSTLId) return [];
     return members.filter((m) => m.stlId === selectedSTLId);
   }, [members, selectedSTLId]);
 
-  const teamLeaders = useMemo(() => {
-    return stlMembers.filter((m) => m.role === 'TEAM_LEADER');
-  }, [stlMembers]);
+  const teamLeaders = useMemo(
+    () => stlMembers.filter((m) => m.role === 'TEAM_LEADER'),
+    [stlMembers]
+  );
 
-  const teamTrainers = useMemo(() => {
-    return stlMembers.filter((m) => m.role === 'TEAM_TRAINER');
-  }, [stlMembers]);
+  const teamTrainers = useMemo(
+    () => stlMembers.filter((m) => m.role === 'TEAM_TRAINER'),
+    [stlMembers]
+  );
 
-  // Check saved records for selected date and STL
   const dayRecordsMap = useMemo(() => {
     const map = new Map<string, Attendance>();
     if (!selectedSTLId || !selectedDate) return map;
@@ -118,7 +116,6 @@ export const AdminSTLAttendanceModal: React.FC<AdminSTLAttendanceModalProps> = (
 
   const isDayAlreadySaved = dayRecordsMap.size > 0;
 
-  // Initialize draft when date or STL changes
   useEffect(() => {
     const nextDraft: Record<string, AttendanceStatus> = {};
     for (const member of stlMembers) {
@@ -129,91 +126,6 @@ export const AdminSTLAttendanceModal: React.FC<AdminSTLAttendanceModalProps> = (
     setAlertMsg(null);
   }, [selectedSTLId, selectedDate, dayRecordsMap, stlMembers]);
 
-  if (!isOpen) return null;
-
-  const shiftDate = (days: number) => {
-    const current = new Date(selectedDate + 'T00:00:00');
-    current.setDate(current.getDate() + days);
-    const y = current.getFullYear();
-    const m = String(current.getMonth() + 1).padStart(2, '0');
-    const d = String(current.getDate()).padStart(2, '0');
-    setSelectedDate(`${y}-${m}-${d}`);
-  };
-
-  const handleStatusChange = (memberId: string, status: AttendanceStatus) => {
-    setAttendanceDraft((prev) => ({
-      ...prev,
-      [memberId]: status,
-    }));
-  };
-
-  const handleMarkAll = (status: AttendanceStatus) => {
-    const nextDraft: Record<string, AttendanceStatus> = {};
-    for (const member of stlMembers) {
-      nextDraft[member.id] = status;
-    }
-    setAttendanceDraft(nextDraft);
-  };
-
-  // Countdown Timer Handler (10s window with Cancel option)
-  useEffect(() => {
-    if (countdown === null) return;
-    if (countdown > 0) {
-      countdownTimerRef.current = setTimeout(() => {
-        setCountdown((prev) => (prev !== null && prev > 0 ? prev - 1 : null));
-      }, 1000);
-      return () => {
-        if (countdownTimerRef.current) clearTimeout(countdownTimerRef.current);
-      };
-    } else if (countdown === 0) {
-      setCountdown(null);
-      executeSave();
-    }
-  }, [countdown]);
-
-  // Cooldown Timer Handler (Must wait 10s before clicking Save again)
-  useEffect(() => {
-    if (cooldown === null) return;
-    if (cooldown > 0) {
-      cooldownTimerRef.current = setTimeout(() => {
-        setCooldown((prev) => (prev !== null && prev > 0 ? prev - 1 : null));
-      }, 1000);
-      return () => {
-        if (cooldownTimerRef.current) clearTimeout(cooldownTimerRef.current);
-      };
-    } else if (cooldown === 0) {
-      setCooldown(null);
-    }
-  }, [cooldown]);
-
-  // Cleanup timers on unmount
-  useEffect(() => {
-    return () => {
-      if (countdownTimerRef.current) clearTimeout(countdownTimerRef.current);
-      if (cooldownTimerRef.current) clearTimeout(cooldownTimerRef.current);
-    };
-  }, []);
-
-  const handleInitiateSave = () => {
-    if (!selectedSTLId || stlMembers.length === 0 || isSaving || cooldown !== null) return;
-    if (countdownTimerRef.current) clearTimeout(countdownTimerRef.current);
-    setCountdown(10);
-  };
-
-  const handleCancelSave = () => {
-    if (countdownTimerRef.current) clearTimeout(countdownTimerRef.current);
-    setCountdown(null);
-    setAlertMsg({ type: 'error', text: 'Attendance save was cancelled.' });
-    setTimeout(() => setAlertMsg(null), 3000);
-  };
-
-  const handleConfirmSaveNow = () => {
-    if (countdownTimerRef.current) clearTimeout(countdownTimerRef.current);
-    setCountdown(null);
-    executeSave();
-  };
-
-  // Save / Update Attendance
   const executeSave = async () => {
     if (!selectedSTLId || stlMembers.length === 0) return;
 
@@ -242,8 +154,6 @@ export const AdminSTLAttendanceModal: React.FC<AdminSTLAttendanceModalProps> = (
 
       setAlertMsg({ type: 'success', text: msg });
       setTimeout(() => setAlertMsg(null), 5000);
-
-      // Start 10-second cooldown
       setCooldown(10);
     } catch (err) {
       console.error(err);
@@ -253,14 +163,96 @@ export const AdminSTLAttendanceModal: React.FC<AdminSTLAttendanceModalProps> = (
     }
   };
 
-  // Delete full day's attendance submitted by this STL with Custom Confirm Modal
+  useEffect(() => {
+    if (countdown === null) return;
+    if (countdown > 0) {
+      countdownTimerRef.current = setTimeout(() => {
+        setCountdown((prev) => (prev !== null && prev > 0 ? prev - 1 : null));
+      }, 1000);
+      return () => {
+        if (countdownTimerRef.current) clearTimeout(countdownTimerRef.current);
+      };
+    } else if (countdown === 0) {
+      setCountdown(null);
+      executeSave();
+    }
+  }, [countdown]);
+
+  useEffect(() => {
+    if (cooldown === null) return;
+    if (cooldown > 0) {
+      cooldownTimerRef.current = setTimeout(() => {
+        setCooldown((prev) => (prev !== null && prev > 0 ? prev - 1 : null));
+      }, 1000);
+      return () => {
+        if (cooldownTimerRef.current) clearTimeout(cooldownTimerRef.current);
+      };
+    } else if (cooldown === 0) {
+      setCooldown(null);
+    }
+  }, [cooldown]);
+
+  useEffect(() => {
+    return () => {
+      if (countdownTimerRef.current) clearTimeout(countdownTimerRef.current);
+      if (cooldownTimerRef.current) clearTimeout(cooldownTimerRef.current);
+    };
+  }, []);
+
+  if (!isOpen) return null;
+
+  const shiftDate = (days: number) => {
+    const current = new Date(selectedDate + 'T00:00:00');
+    current.setDate(current.getDate() + days);
+    const y = current.getFullYear();
+    const m = String(current.getMonth() + 1).padStart(2, '0');
+    const d = String(current.getDate()).padStart(2, '0');
+    setSelectedDate(`${y}-${m}-${d}`);
+  };
+
+  const handleStatusChange = (memberId: string, status: AttendanceStatus) => {
+    setAttendanceDraft((prev) => ({
+      ...prev,
+      [memberId]: status,
+    }));
+  };
+
+  const handleMarkAll = (status: AttendanceStatus) => {
+    const nextDraft: Record<string, AttendanceStatus> = {};
+    for (const member of stlMembers) {
+      nextDraft[member.id] = status;
+    }
+    setAttendanceDraft(nextDraft);
+  };
+
+  const handleInitiateSave = () => {
+    if (!selectedSTLId || stlMembers.length === 0 || isSaving || cooldown !== null) return;
+    if (countdownTimerRef.current) clearTimeout(countdownTimerRef.current);
+    setCountdown(10);
+  };
+
+  const handleCancelSave = () => {
+    if (countdownTimerRef.current) clearTimeout(countdownTimerRef.current);
+    setCountdown(null);
+    setAlertMsg({ type: 'error', text: 'Attendance save was cancelled.' });
+    setTimeout(() => setAlertMsg(null), 3000);
+  };
+
+  const handleConfirmSaveNow = () => {
+    if (countdownTimerRef.current) clearTimeout(countdownTimerRef.current);
+    setCountdown(null);
+    executeSave();
+  };
+
   const handleDeleteDayAttendance = () => {
     if (!selectedSTLId || !isDayAlreadySaved) return;
 
     setConfirmConfig({
       isOpen: true,
       title: `Delete Full Day Attendance (${selectedDate})`,
-      message: `Are you sure you want to permanently delete all attendance records for ${selectedDate} under ${activeSTL?.name || 'this STL'}?\n\nAny deducted absent fines will be automatically refunded to member wallets.`,
+      message: `Are you sure you want to permanently delete all attendance records for ${selectedDate} under ${
+        activeSTL?.name || 'this STL'
+      }?\n\nAny deducted absent fines will be automatically refunded to member wallets.`,
       confirmText: 'Delete Full Day Attendance',
       variant: 'danger',
       onConfirm: async () => {
@@ -277,7 +269,7 @@ export const AdminSTLAttendanceModal: React.FC<AdminSTLAttendanceModalProps> = (
           );
           setAlertMsg({
             type: 'success',
-            text: `Full day attendance for ${selectedDate} was deleted successfully. (${res.deletedCount} cleared, ${res.refundedCount} fines refunded).`,
+            text: `Full day attendance for ${selectedDate} deleted (${res.deletedCount} records removed, ${res.refundedCount} fines refunded).`,
           });
           setTimeout(() => setAlertMsg(null), 6000);
           closeConfirm();
@@ -292,8 +284,81 @@ export const AdminSTLAttendanceModal: React.FC<AdminSTLAttendanceModalProps> = (
     });
   };
 
+  const renderMemberSection = (title: string, prefix: 'TL' | 'TT', list: Member[]) => {
+    if (list.length === 0) return null;
+
+    return (
+      <div className="space-y-2">
+        <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-1.5">
+          {title} <span className="font-mono tabular-nums">({list.length})</span>
+        </h4>
+        <div className="border border-slate-200 rounded-md divide-y divide-slate-200 overflow-hidden">
+          {list.map((member) => {
+            const status = attendanceDraft[member.id] || 'PRESENT';
+            const cleanName = member.name.replace(/^(TL|TT)[\s.:-]*/i, '').trim();
+
+            return (
+              <div
+                key={member.id}
+                className="bg-white px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-50/70 transition-colors"
+              >
+                <div className="min-w-0">
+                  <span className="font-mono text-[11px] font-semibold text-slate-500 mr-1.5">
+                    {prefix}
+                  </span>
+                  <span className="font-semibold text-xs sm:text-sm text-slate-900">
+                    {cleanName}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 rounded-md border border-slate-200 overflow-hidden bg-slate-50 divide-x divide-slate-200 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleStatusChange(member.id, 'PRESENT')}
+                    className={`min-h-[36px] px-3 text-xs font-medium transition-colors flex items-center justify-center gap-1 ${
+                      status === 'PRESENT'
+                        ? 'bg-emerald-700 text-white'
+                        : 'text-slate-700 hover:bg-white'
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3 h-3" />
+                    <span>Present</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleStatusChange(member.id, 'ABSENT')}
+                    className={`min-h-[36px] px-3 text-xs font-medium transition-colors flex items-center justify-center gap-1 ${
+                      status === 'ABSENT'
+                        ? 'bg-rose-700 text-white'
+                        : 'text-slate-700 hover:bg-white'
+                    }`}
+                  >
+                    <XCircle className="w-3 h-3" />
+                    <span>Absent</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleStatusChange(member.id, 'LEAVE')}
+                    className={`min-h-[36px] px-3 text-xs font-medium transition-colors flex items-center justify-center gap-1 ${
+                      status === 'LEAVE'
+                        ? 'bg-amber-700 text-white'
+                        : 'text-slate-700 hover:bg-white'
+                    }`}
+                  >
+                    <Clock className="w-3 h-3" />
+                    <span>Leave</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-[#142B4A]/50 backdrop-blur-md animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-xs">
       <ConfirmModal
         isOpen={confirmConfig.isOpen}
         title={confirmConfig.title}
@@ -305,46 +370,40 @@ export const AdminSTLAttendanceModal: React.FC<AdminSTLAttendanceModalProps> = (
         onClose={closeConfirm}
       />
 
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl sm:rounded-3xl shadow-[0_20px_60px_rgba(20,43,74,0.18)] max-w-3xl w-full max-h-[92vh] flex flex-col text-[#142B4A] overflow-hidden">
-        {/* Modal Header */}
-        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[#E2E8F0] flex items-center justify-between bg-[#F8FAFC]">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#2563EB] border border-blue-200 flex items-center justify-center font-bold text-sm shrink-0">
-              STL
-            </div>
-            <div>
-              <h3 className="text-sm sm:text-base font-extrabold text-[#142B4A]">
-                STL Daily Attendance Management (Admin)
-              </h3>
-              <p className="text-xs text-[#64748B]">
-                Edit attendance or delete the entire day submitted by any Sub Team Leader.
-              </p>
-            </div>
+      <div className="bg-white border border-slate-200 rounded-lg shadow-xl max-w-3xl w-full max-h-[92vh] flex flex-col text-slate-900 overflow-hidden">
+        {/* Header */}
+        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              Admin Override Controller
+            </p>
+            <h3 className="font-display text-base font-bold text-slate-900">
+              STL Daily Attendance Management
+            </h3>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-[#64748B] hover:text-[#142B4A] rounded-xl hover:bg-[#E2E8F0] transition shrink-0"
+            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center text-slate-500 hover:text-slate-900 rounded-md hover:bg-slate-200/60 transition-colors shrink-0"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* STL Selector, Date Picker & Delete Action Bar */}
-        <div className="p-3 sm:p-5 bg-white border-b border-[#E2E8F0] space-y-3">
+        {/* Filter & Date Toolbar */}
+        <div className="p-4 sm:p-5 bg-white border-b border-slate-200 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            {/* STL Picker */}
-            <div className="flex items-center space-x-2">
-              <label htmlFor="stlSelect" className="text-xs font-bold text-[#142B4A] shrink-0">
-                Sub Team Leader:
+            <div className="flex items-center gap-2">
+              <label htmlFor="stlSelect" className="text-xs font-semibold text-slate-700 shrink-0">
+                STL Unit:
               </label>
               <select
                 id="stlSelect"
                 value={selectedSTLId}
                 onChange={(e) => setSelectedSTLId(e.target.value)}
-                className="bg-[#F8FAFC] border border-[#CBD5E1] text-[#142B4A] text-xs font-bold rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                className="bg-white border border-slate-300 text-slate-900 text-xs font-medium rounded-md px-3 min-h-[38px] focus:outline-none focus:border-[#0F294A]"
               >
                 {stls.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -354,33 +413,32 @@ export const AdminSTLAttendanceModal: React.FC<AdminSTLAttendanceModalProps> = (
               </select>
             </div>
 
-            {/* Date Navigator */}
-            <div className="flex items-center space-x-1.5 bg-[#F4F6F9] p-1 rounded-xl border border-[#CBD5E1]">
+            <div className="flex items-center bg-slate-50 border border-slate-200 rounded-md">
               <button
                 type="button"
                 onClick={() => shiftDate(-1)}
-                className="p-1 text-[#64748B] hover:text-[#142B4A] rounded-lg hover:bg-white transition"
+                className="min-h-[38px] px-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-l-md"
                 title="Previous Day"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
 
-              <div className="flex items-center space-x-1.5 px-2">
-                <Calendar className="w-3.5 h-3.5 text-[#2563EB]" />
+              <div className="flex items-center gap-1.5 px-2">
+                <Calendar className="w-3.5 h-3.5 text-slate-500" />
                 <input
                   type="date"
                   min="2024-01-01"
                   max="2030-12-31"
                   value={selectedDate}
                   onChange={(e) => setSelectedDate(e.target.value)}
-                  className="bg-transparent text-xs font-bold text-[#142B4A] focus:outline-none cursor-pointer"
+                  className="bg-transparent font-mono text-xs font-medium text-slate-900 tabular-nums focus:outline-none cursor-pointer"
                 />
               </div>
 
               <button
                 type="button"
                 onClick={() => shiftDate(1)}
-                className="p-1 text-[#64748B] hover:text-[#142B4A] rounded-lg hover:bg-white transition"
+                className="min-h-[38px] px-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                 title="Next Day"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -389,10 +447,10 @@ export const AdminSTLAttendanceModal: React.FC<AdminSTLAttendanceModalProps> = (
               <button
                 type="button"
                 onClick={() => setSelectedDate(getTodayString())}
-                className={`px-2 py-0.5 text-[11px] font-bold rounded-lg transition ${
+                className={`min-h-[38px] px-2.5 text-xs font-medium border-l border-slate-200 rounded-r-md transition-colors ${
                   selectedDate === getTodayString()
-                    ? 'bg-[#142B4A] text-white'
-                    : 'text-[#64748B] hover:text-[#142B4A]'
+                    ? 'bg-[#0F294A] text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
                 }`}
               >
                 Today
@@ -400,256 +458,108 @@ export const AdminSTLAttendanceModal: React.FC<AdminSTLAttendanceModalProps> = (
             </div>
           </div>
 
-          {/* Submission Status & Delete Full Day Banner */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs">
-            <div className="flex items-center space-x-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-md bg-slate-50 border border-slate-200 text-xs">
+            <div>
               {isDayAlreadySaved ? (
-                <span className="flex items-center gap-1.5 text-[#047857] font-bold">
-                  <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
+                <span className="flex items-center gap-1.5 text-emerald-700 font-medium">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>
-                    Attendance is submitted for <strong>{selectedDate}</strong> ({dayRecordsMap.size} records)
+                    Attendance submitted for <strong className="font-mono">{selectedDate}</strong> (
+                    {dayRecordsMap.size} records)
                   </span>
                 </span>
               ) : (
-                <span className="flex items-center gap-1.5 text-amber-700 font-bold">
-                  <Clock className="w-4 h-4 text-amber-600" />
+                <span className="flex items-center gap-1.5 text-amber-700 font-medium">
+                  <Clock className="w-4 h-4 shrink-0" />
                   <span>No attendance submitted yet for {selectedDate}</span>
                 </span>
               )}
             </div>
 
-            {/* Admin Delete Full Day Button */}
             {isDayAlreadySaved && (
               <button
                 type="button"
                 onClick={handleDeleteDayAttendance}
                 disabled={isDeleting}
-                className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 font-bold text-xs transition flex items-center justify-center gap-1.5 active:scale-[0.98] disabled:opacity-50"
-                title="Delete all attendance records for this date and refund fines"
+                className="min-h-[36px] px-3 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs transition-colors inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
-                <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                <Trash2 className="w-3.5 h-3.5" />
                 <span>{isDeleting ? 'Deleting...' : 'Delete Full Day Attendance'}</span>
               </button>
             )}
           </div>
 
-          {/* Alert Message */}
           {alertMsg && (
             <div
-              className={`p-2.5 rounded-xl text-xs font-bold flex items-center gap-2 animate-fade-in ${
+              className={`px-3.5 py-2.5 rounded-md text-xs font-medium flex items-center gap-2 border ${
                 alertMsg.type === 'success'
-                  ? 'bg-emerald-50 border border-emerald-200 text-[#047857]'
-                  : 'bg-rose-50 border border-rose-200 text-rose-700'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : 'bg-rose-50 border-rose-200 text-rose-800'
               }`}
             >
               {alertMsg.type === 'success' ? (
-                <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
               ) : (
-                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                <AlertTriangle className="w-4 h-4 shrink-0" />
               )}
               <span>{alertMsg.text}</span>
             </div>
           )}
         </div>
 
-        {/* Member Attendance Editor List */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-4">
+        {/* Member List */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
           {stlMembers.length === 0 ? (
-            <div className="text-center py-12 bg-[#F8FAFC] rounded-2xl border border-dashed border-[#E2E8F0] p-6">
-              <Users className="w-8 h-8 text-[#94A3B8] mx-auto mb-2" />
-              <p className="text-xs font-bold text-[#142B4A]">No Team Members mapped under this STL</p>
-              <p className="text-[11px] text-[#64748B] mt-0.5">
-                Assign Team Leaders or Trainers to this STL to manage attendance.
+            <div className="text-center py-12 bg-slate-50 rounded-md border border-slate-200 p-6">
+              <Users className="w-8 h-8 text-slate-400 mx-auto mb-2" />
+              <p className="text-xs font-semibold text-slate-900">
+                No Team Members Assigned to This STL
+              </p>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Assign Team Leaders or Trainers to this unit to manage attendance.
               </p>
             </div>
           ) : (
             <>
-              {/* Quick Action: Mark All Present */}
               <div className="flex justify-end">
                 <button
                   type="button"
                   onClick={() => handleMarkAll('PRESENT')}
-                  className="px-3 py-1 rounded-lg bg-emerald-50 text-[#047857] border border-emerald-200 text-xs font-bold hover:bg-emerald-100 transition flex items-center gap-1"
+                  className="min-h-[36px] px-3 rounded-md bg-white text-slate-800 border border-slate-300 text-xs font-medium hover:bg-slate-50 transition-colors inline-flex items-center gap-1.5"
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
                   <span>Mark All Present</span>
                 </button>
               </div>
 
-              {/* Team Leaders Section */}
-              {teamLeaders.length > 0 && (
-                <div className="space-y-2">
-                  <div className="flex items-center space-x-2">
-                    <span className="w-2 h-2 rounded-full bg-[#2563EB]"></span>
-                    <h4 className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
-                      Team Leaders ({teamLeaders.length})
-                    </h4>
-                  </div>
-                  <div className="space-y-1.5">
-                    {teamLeaders.map((member) => {
-                      const status = attendanceDraft[member.id] || 'PRESENT';
-                      const cleanName = member.name.replace(/^(TL|TT)[\s.:-]*/i, '').trim();
-
-                      return (
-                        <div
-                          key={member.id}
-                          className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-white transition"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="px-1.5 py-0.5 rounded-md bg-[#2563EB] text-white font-black text-[10px] tracking-wider shrink-0 shadow-2xs">
-                              TL
-                            </span>
-                            <span className="font-extrabold text-xs sm:text-sm text-[#142B4A] bg-blue-50/90 px-2 py-0.5 rounded-lg border border-blue-200/90 truncate">
-                              TL {cleanName}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-1.5 self-end sm:self-auto shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => handleStatusChange(member.id, 'PRESENT')}
-                              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 ${
-                                status === 'PRESENT'
-                                  ? 'bg-[#10B981] text-white shadow-xs'
-                                  : 'bg-white text-[#64748B] border border-[#CBD5E1] hover:bg-[#F4F6F9]'
-                              }`}
-                            >
-                              <CheckCircle2 className="w-3 h-3" />
-                              <span>Present</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleStatusChange(member.id, 'ABSENT')}
-                              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 ${
-                                status === 'ABSENT'
-                                  ? 'bg-[#DC2626] text-white shadow-xs'
-                                  : 'bg-white text-[#64748B] border border-[#CBD5E1] hover:bg-[#F4F6F9]'
-                              }`}
-                            >
-                              <XCircle className="w-3 h-3" />
-                              <span>Absent</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleStatusChange(member.id, 'LEAVE')}
-                              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 ${
-                                status === 'LEAVE'
-                                  ? 'bg-[#D97706] text-white shadow-xs'
-                                  : 'bg-white text-[#64748B] border border-[#CBD5E1] hover:bg-[#F4F6F9]'
-                              }`}
-                            >
-                              <Clock className="w-3 h-3" />
-                              <span>Leave</span>
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Team Trainers Section */}
-              {teamTrainers.length > 0 && (
-                <div className="space-y-2 pt-2">
-                  <div className="flex items-center space-x-2">
-                    <span className="w-2 h-2 rounded-full bg-[#10B981]"></span>
-                    <h4 className="text-xs font-bold text-[#047857] uppercase tracking-wider">
-                      Team Trainers ({teamTrainers.length})
-                    </h4>
-                  </div>
-                  <div className="space-y-1.5">
-                    {teamTrainers.map((member) => {
-                      const status = attendanceDraft[member.id] || 'PRESENT';
-                      const cleanName = member.name.replace(/^(TL|TT)[\s.:-]*/i, '').trim();
-
-                      return (
-                        <div
-                          key={member.id}
-                          className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-white transition"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="px-1.5 py-0.5 rounded-md bg-[#10B981] text-white font-black text-[10px] tracking-wider shrink-0 shadow-2xs">
-                              TT
-                            </span>
-                            <span className="font-extrabold text-xs sm:text-sm text-[#142B4A] bg-emerald-50/90 px-2 py-0.5 rounded-lg border border-emerald-200/90 truncate">
-                              TT {cleanName}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-1.5 self-end sm:self-auto shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => handleStatusChange(member.id, 'PRESENT')}
-                              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 ${
-                                status === 'PRESENT'
-                                  ? 'bg-[#10B981] text-white shadow-xs'
-                                  : 'bg-white text-[#64748B] border border-[#CBD5E1] hover:bg-[#F4F6F9]'
-                              }`}
-                            >
-                              <CheckCircle2 className="w-3 h-3" />
-                              <span>Present</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleStatusChange(member.id, 'ABSENT')}
-                              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 ${
-                                status === 'ABSENT'
-                                  ? 'bg-[#DC2626] text-white shadow-xs'
-                                  : 'bg-white text-[#64748B] border border-[#CBD5E1] hover:bg-[#F4F6F9]'
-                              }`}
-                            >
-                              <XCircle className="w-3 h-3" />
-                              <span>Absent</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleStatusChange(member.id, 'LEAVE')}
-                              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 ${
-                                status === 'LEAVE'
-                                  ? 'bg-[#D97706] text-white shadow-xs'
-                                  : 'bg-white text-[#64748B] border border-[#CBD5E1] hover:bg-[#F4F6F9]'
-                              }`}
-                            >
-                              <Clock className="w-3 h-3" />
-                              <span>Leave</span>
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+              {renderMemberSection('Team Leaders', 'TL', teamLeaders)}
+              {renderMemberSection('Team Trainers', 'TT', teamTrainers)}
             </>
           )}
         </div>
 
-        {/* Modal Footer: Meeting Date beside strictly "Save" button */}
-        <div className="px-4 sm:px-6 py-3 border-t border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between gap-3">
+        {/* Footer */}
+        <div className="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3 flex-wrap">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-bold rounded-xl text-[#64748B] hover:text-[#142B4A] hover:bg-[#E2E8F0] transition"
+            className="min-h-[38px] px-4 text-xs font-medium rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition-colors"
           >
             Close
           </button>
 
           <div className="flex items-center gap-2.5">
-            {/* The Date Badge right beside Save */}
-            <div className="flex items-center gap-1.5 px-3 py-2 bg-blue-50 border border-blue-200 rounded-xl text-xs font-bold text-[#142B4A] shadow-2xs">
-              <Calendar className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
-              <span className="font-mono text-xs font-bold">{selectedDate}</span>
+            <div className="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-slate-200 rounded-md text-xs font-mono font-semibold text-slate-800 tabular-nums">
+              <Calendar className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <span>{selectedDate}</span>
             </div>
 
-            {/* State 1: 10-Second Pending Countdown (Shows Cancel Button + Save Now) */}
             {countdown !== null ? (
-              <div className="flex items-center gap-1.5 animate-fade-in shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={handleCancelSave}
-                  className="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] font-bold text-xs text-white shadow-sm transition flex items-center justify-center gap-1 min-h-[38px] shrink-0"
-                  title="Cancel save within 10 seconds"
+                  className="min-h-[38px] px-3 rounded-md border border-rose-300 bg-rose-50 hover:bg-rose-100 font-semibold text-xs text-rose-700 transition-colors inline-flex items-center gap-1"
                 >
                   <X className="w-3.5 h-3.5" />
                   <span>Cancel</span>
@@ -658,41 +568,30 @@ export const AdminSTLAttendanceModal: React.FC<AdminSTLAttendanceModalProps> = (
                 <button
                   type="button"
                   onClick={handleConfirmSaveNow}
-                  className="px-4 py-2 rounded-xl bg-[#10B981] hover:bg-emerald-600 active:scale-[0.98] font-bold text-xs text-white shadow-sm transition flex items-center justify-center gap-1.5 min-h-[38px] shrink-0"
+                  className="min-h-[38px] px-4 rounded-md bg-emerald-700 hover:bg-emerald-800 font-semibold text-xs text-white transition-colors inline-flex items-center gap-1.5 tabular-nums"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  <span>Saving in {countdown}s (Save Now)</span>
+                  <span>Save Now ({countdown}s)</span>
                 </button>
               </div>
             ) : cooldown !== null ? (
-              /* State 2: 10-Second Post-Save Cooldown */
               <button
                 type="button"
                 disabled
-                className="px-4 py-2 rounded-xl bg-[#64748B]/20 border border-[#CBD5E1] font-bold text-xs text-[#475569] flex items-center justify-center gap-1.5 min-h-[38px] shrink-0 cursor-not-allowed"
+                className="min-h-[38px] px-4 rounded-md bg-slate-100 border border-slate-200 font-medium text-xs text-slate-500 inline-flex items-center gap-1.5 cursor-not-allowed tabular-nums"
               >
-                <Clock className="w-3.5 h-3.5 text-[#64748B] animate-spin" />
-                <span>Saved! Wait {cooldown}s</span>
+                <Clock className="w-3.5 h-3.5 text-slate-400" />
+                <span>Saved · Wait {cooldown}s</span>
               </button>
             ) : (
-              /* State 3: Normal Ready to Save */
               <button
                 type="button"
                 onClick={handleInitiateSave}
                 disabled={isSaving || stlMembers.length === 0}
-                className="px-6 py-2 rounded-xl bg-[#142B4A] hover:bg-[#1E3A5F] active:scale-[0.98] font-bold text-xs sm:text-sm text-white shadow-sm transition flex items-center justify-center gap-2 disabled:opacity-50 min-h-[38px]"
+                className="min-h-[38px] px-5 rounded-md bg-[#0F294A] hover:bg-[#1E3A5F] font-semibold text-xs text-white transition-colors inline-flex items-center gap-1.5 disabled:opacity-50"
               >
-                {isSaving ? (
-                  <>
-                    <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                    <span>Saving...</span>
-                  </>
-                ) : (
-                  <>
-                    <Save className="w-3.5 h-3.5 text-[#10B981]" />
-                    <span>Save</span>
-                  </>
-                )}
+                <Save className="w-3.5 h-3.5" />
+                <span>{isSaving ? 'Saving...' : 'Save'}</span>
               </button>
             )}
           </div>

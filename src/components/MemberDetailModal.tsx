@@ -5,11 +5,7 @@ import {
   CheckCircle2,
   XCircle,
   Clock,
-  DollarSign,
   FileText,
-  Phone,
-  Shield,
-  AlertTriangle,
 } from 'lucide-react';
 import { Member, Attendance, STL, Transaction } from '../types';
 
@@ -28,96 +24,58 @@ export const MemberDetailModal: React.FC<MemberDetailModalProps> = ({
   transactions,
   onClose,
 }) => {
-  if (!member) return null;
-
-  // Selected Month (Default to current YYYY-MM)
   const today = new Date();
   const currentMonthStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
   const [selectedMonth, setSelectedMonth] = useState(currentMonthStr);
 
+  if (!member) return null;
+
   const cleanName = member.name.replace(/^(TL|TT)[\s.:-]*/i, '').trim();
   const prefix = member.role === 'TEAM_LEADER' ? 'TL' : 'TT';
+  const roleTitle = member.role === 'TEAM_LEADER' ? 'Team Leader' : 'Team Trainer';
 
-  // Filter attendance for this member and selected month
-  const memberAttendance = allAttendance.filter(
-    (a) => a.memberId === member.id && a.date.startsWith(selectedMonth)
-  );
+  const memberAttendance = allAttendance
+    .filter((a) => a.memberId === member.id && a.date.startsWith(selectedMonth))
+    .sort((a, b) => b.date.localeCompare(a.date));
 
-  // Sort dates descending (newest first)
-  memberAttendance.sort((a, b) => b.date.localeCompare(a.date));
-
-  // Compute month statistics
   const presentRecords = memberAttendance.filter((a) => a.status === 'PRESENT');
   const absentRecords = memberAttendance.filter((a) => a.status === 'ABSENT');
   const leaveRecords = memberAttendance.filter((a) => a.status === 'LEAVE');
-
   const totalFines = absentRecords.reduce((sum, a) => sum + (a.penaltyDeducted || 0), 0);
 
+  const memberTransactions = transactions.filter((tx) => tx.memberId === member.id);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-[#142B4A]/40 backdrop-blur-md animate-fade-in">
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl sm:rounded-3xl shadow-[0_20px_50px_rgba(20,43,74,0.12)] max-w-2xl w-full max-h-[90vh] flex flex-col text-[#142B4A] overflow-hidden">
-        {/* Modal Header (Sleek) */}
-        <div className="px-4 sm:px-5 py-3 sm:py-3.5 border-b border-[#E2E8F0] flex items-center justify-between bg-[#F8FAFC]">
-          <div className="flex items-center space-x-3 min-w-0">
-            <div
-              className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center font-black text-sm shrink-0 ${
-                member.role === 'TEAM_LEADER'
-                  ? 'bg-blue-50 text-[#2563EB] border border-blue-200'
-                  : 'bg-emerald-50 text-[#047857] border border-emerald-200'
-              }`}
-            >
-              {prefix}
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span
-                  className={`px-1.5 py-0.5 rounded text-[10px] font-black uppercase text-white shrink-0 ${
-                    member.role === 'TEAM_LEADER' ? 'bg-[#2563EB]' : 'bg-[#10B981]'
-                  }`}
-                >
-                  {prefix}
-                </span>
-                <h3 className="text-sm sm:text-base font-black text-[#142B4A] tracking-tight truncate">
-                  {prefix} {cleanName}
-                </h3>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                    member.role === 'TEAM_LEADER'
-                      ? 'bg-blue-50 text-[#2563EB] border border-blue-200'
-                      : 'bg-emerald-50 text-[#047857] border border-emerald-200'
-                  }`}
-                >
-                  {member.role === 'TEAM_LEADER' ? 'Team Leader' : 'Team Trainer'}
-                </span>
-              </div>
-              <div className="flex items-center gap-3 text-xs text-[#64748B] mt-0.5">
-                {stl && (
-                  <span className="flex items-center gap-1 text-[#64748B] text-[11px] truncate">
-                    <Shield className="w-3 h-3 text-[#2563EB] shrink-0" />
-                    <span>STL: <strong className="text-[#142B4A] font-bold">{stl.name}</strong></span>
-                  </span>
-                )}
-              </div>
-            </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-xs">
+      <div className="bg-white border border-slate-200 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col text-slate-900 overflow-hidden">
+        {/* Header */}
+        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              {roleTitle} · {stl ? `STL: ${stl.name}` : 'Unassigned'}
+            </p>
+            <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">
+              <span className="font-mono text-sm text-slate-500 mr-1.5">{prefix}</span>
+              {cleanName}
+            </h3>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-[#64748B] hover:text-[#142B4A] rounded-xl hover:bg-[#E2E8F0] transition shrink-0"
+            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center text-slate-500 hover:text-slate-900 rounded-md hover:bg-slate-200/60 transition-colors shrink-0"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Month Selector & Quick Stats Bar (Sleek) */}
-        <div className="p-3 sm:p-4 bg-white border-b border-[#E2E8F0] space-y-2.5">
+        {/* Month Selector & 4-Column Metric Strip */}
+        <div className="p-4 sm:p-5 bg-white border-b border-slate-200 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="flex items-center space-x-2">
-              <Calendar className="w-3.5 h-3.5 text-[#2563EB]" />
-              <label htmlFor="monthSelect" className="text-xs font-bold text-[#142B4A]">
-                Month:
+            <div className="flex items-center gap-2">
+              <label htmlFor="monthSelect" className="text-xs font-semibold text-slate-700">
+                Statement Month:
               </label>
               <input
                 id="monthSelect"
@@ -126,217 +84,175 @@ export const MemberDetailModal: React.FC<MemberDetailModalProps> = ({
                 max="2030-12"
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(e.target.value)}
-                className="bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg px-2.5 py-1 text-xs text-[#142B4A] focus:outline-none focus:ring-2 focus:ring-[#2563EB] font-bold cursor-pointer"
+                className="bg-white border border-slate-300 rounded-md px-2.5 min-h-[36px] font-mono text-xs font-semibold text-slate-900 tabular-nums focus:outline-none focus:border-[#0F294A] cursor-pointer"
               />
             </div>
 
-            <div className="flex items-center space-x-2 bg-[#F8FAFC] px-3 py-1 rounded-lg border border-[#E2E8F0] text-xs">
-              <span className="text-[#64748B]">Wallet:</span>
+            <div className="text-xs text-slate-600">
+              Wallet Balance:{' '}
               <span
                 className={`font-mono font-bold tabular-nums ${
-                  member.balance >= 0 ? 'text-[#047857]' : 'text-rose-600'
+                  member.balance >= 0 ? 'text-emerald-700' : 'text-rose-700'
                 }`}
               >
-                ৳{member.balance.toLocaleString()}
+                BDT {member.balance.toLocaleString()}
               </span>
             </div>
           </div>
 
-          {/* 4 Sleek Metric Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <div className="p-2 sm:p-2.5 bg-[#F8FAFC] border border-emerald-100 rounded-xl">
-              <div className="flex items-center justify-between text-[#047857] text-[11px] font-bold">
-                <span>Present</span>
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
-              </div>
-              <div className="mt-0.5 text-base sm:text-lg font-black text-[#142B4A] tabular-nums">
-                {presentRecords.length} <span className="text-[10px] font-normal text-[#64748B]">Days</span>
-              </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 border border-slate-200 rounded-md divide-y sm:divide-y-0 sm:divide-x divide-slate-200 bg-slate-50">
+            <div className="px-3 py-2.5">
+              <span className="text-[11px] font-medium text-slate-500 block">Present</span>
+              <span className="font-mono text-base font-bold text-emerald-700 tabular-nums">
+                {presentRecords.length}
+              </span>
             </div>
-
-            <div className="p-2 sm:p-2.5 bg-[#F8FAFC] border border-rose-100 rounded-xl">
-              <div className="flex items-center justify-between text-rose-600 text-[11px] font-bold">
-                <span>Absent</span>
-                <XCircle className="w-3.5 h-3.5 text-rose-600" />
-              </div>
-              <div className="mt-0.5 text-base sm:text-lg font-black text-rose-600 tabular-nums">
-                {absentRecords.length} <span className="text-[10px] font-normal text-rose-600/80">Days</span>
-              </div>
+            <div className="px-3 py-2.5">
+              <span className="text-[11px] font-medium text-slate-500 block">Absent</span>
+              <span className="font-mono text-base font-bold text-rose-700 tabular-nums">
+                {absentRecords.length}
+              </span>
             </div>
-
-            <div className="p-2 sm:p-2.5 bg-[#F8FAFC] border border-amber-100 rounded-xl">
-              <div className="flex items-center justify-between text-amber-600 text-[11px] font-bold">
-                <span>Leave</span>
-                <Clock className="w-3.5 h-3.5 text-amber-600" />
-              </div>
-              <div className="mt-0.5 text-base sm:text-lg font-black text-[#142B4A] tabular-nums">
-                {leaveRecords.length} <span className="text-[10px] font-normal text-[#64748B]">Days</span>
-              </div>
+            <div className="px-3 py-2.5">
+              <span className="text-[11px] font-medium text-slate-500 block">Leave</span>
+              <span className="font-mono text-base font-bold text-amber-700 tabular-nums">
+                {leaveRecords.length}
+              </span>
             </div>
-
-            <div className="p-2 sm:p-2.5 bg-[#F8FAFC] border border-rose-100 rounded-xl">
-              <div className="flex items-center justify-between text-rose-600 text-[11px] font-bold">
-                <span>Total Fine</span>
-                <DollarSign className="w-3.5 h-3.5 text-rose-600" />
-              </div>
-              <div className="mt-0.5 text-base sm:text-lg font-black text-rose-600 font-mono tabular-nums">
-                ৳{totalFines.toLocaleString()}
-              </div>
+            <div className="px-3 py-2.5">
+              <span className="text-[11px] font-medium text-slate-500 block">Total Fine</span>
+              <span className="font-mono text-base font-bold text-slate-900 tabular-nums">
+                BDT {totalFines.toLocaleString()}
+              </span>
             </div>
           </div>
         </div>
 
-
-        {/* Detailed Timeline Table */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2">
-          <div className="flex items-center justify-between">
-            <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-              Daily Attendance Records ({memberAttendance.length} Days Marked)
+        {/* Records Body */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
+          <div className="space-y-2">
+            <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              Daily Attendance Records ({memberAttendance.length})
             </h4>
-          </div>
 
-          {memberAttendance.length === 0 ? (
-            <div className="text-center py-10 px-4 bg-[#F8FAFC] rounded-xl border border-dashed border-[#E2E8F0]">
-              <Calendar className="w-7 h-7 text-[#94A3B8] mx-auto mb-1.5" />
-              <p className="text-xs font-bold text-[#142B4A]">No records found for this month</p>
-              <p className="text-[11px] text-[#64748B] mt-0.5">
-                Attendance has not yet been recorded for {selectedMonth}.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-1.5">
-              {memberAttendance.map((rec) => {
-                const dateObj = new Date(rec.date + 'T00:00:00');
-                const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
-                const fullDate = dateObj.toLocaleDateString('en-US', {
-                  month: 'short',
-                  day: 'numeric',
-                  year: 'numeric',
-                });
+            {memberAttendance.length === 0 ? (
+              <div className="text-center py-10 px-4 bg-slate-50 rounded-md border border-slate-200">
+                <Calendar className="w-7 h-7 text-slate-400 mx-auto mb-1.5" />
+                <p className="text-xs font-semibold text-slate-900">
+                  No records for {selectedMonth}
+                </p>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Attendance logs will appear here once submitted.
+                </p>
+              </div>
+            ) : (
+              <div className="border border-slate-200 rounded-md divide-y divide-slate-200 overflow-hidden">
+                {memberAttendance.map((rec) => {
+                  const dateObj = new Date(rec.date + 'T00:00:00');
+                  const fullDate = dateObj.toLocaleDateString('en-US', {
+                    weekday: 'short',
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                  });
 
-                const timeString = rec.markedAt
-                  ? new Date(rec.markedAt).toLocaleTimeString([], {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                      second: '2-digit',
-                    })
-                  : 'Time not recorded';
+                  const timeString = rec.markedAt
+                    ? new Date(rec.markedAt).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                      })
+                    : 'Not recorded';
 
-                const isAbsent = rec.status === 'ABSENT';
-
-                return (
-                  <div
-                    key={rec.id}
-                    className={`flex items-center justify-between p-2.5 rounded-xl border transition ${
-                      isAbsent
-                        ? 'bg-rose-50/60 border-rose-200 hover:bg-rose-50'
-                        : 'bg-[#F8FAFC] border-[#E2E8F0] hover:bg-white hover:border-[#CBD5E1]'
-                    }`}
-                  >
-                    <div className="flex items-center space-x-2.5 min-w-0">
-                      <div
-                        className={`w-11 text-center py-1 px-1 rounded-lg border shadow-2xs shrink-0 ${
-                          isAbsent
-                            ? 'bg-rose-100 border-rose-300 text-rose-800'
-                            : 'bg-white border-[#E2E8F0] text-[#142B4A]'
-                        }`}
-                      >
-                        <span className="block text-[9px] uppercase font-bold text-[#64748B]">
-                          {dayName}
-                        </span>
-                        <span className="block text-xs font-black font-mono">
-                          {rec.date.split('-')[2]}
-                        </span>
-                      </div>
-
+                  return (
+                    <div
+                      key={rec.id}
+                      className="px-3.5 py-2.5 flex items-center justify-between gap-3 bg-white hover:bg-slate-50/70 transition-colors"
+                    >
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-[#142B4A] truncate">{fullDate}</p>
-                        <p className="text-[10px] text-[#64748B] flex items-center gap-1 mt-0.5">
-                          <Clock className="w-3 h-3 text-[#2563EB] shrink-0" />
-                          <span>Meeting time: <strong className="text-[#142B4A] font-mono">{timeString}</strong></span>
-                          {rec.notes && <span className="text-amber-600 ml-1 font-semibold">({rec.notes})</span>}
+                        <p className="text-xs font-semibold text-slate-900 truncate">{fullDate}</p>
+                        <p className="text-[11px] text-slate-500 mt-0.5 font-mono tabular-nums">
+                          Time: {timeString}
+                          {rec.notes && <span className="ml-2 text-amber-700 font-sans">({rec.notes})</span>}
                         </p>
                       </div>
-                    </div>
 
-                    <div className="flex items-center space-x-2 shrink-0">
-                      {rec.status === 'PRESENT' && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-50 text-[#047857] border border-emerald-200">
-                          <CheckCircle2 className="w-3 h-3 text-[#10B981]" />
-                          Present
-                        </span>
-                      )}
-                      {rec.status === 'ABSENT' && (
-                        <div className="text-right">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-black bg-rose-100 text-rose-700 border border-rose-300">
-                            <XCircle className="w-3 h-3 text-rose-600" />
-                            Absent
+                      <div className="text-right shrink-0">
+                        {rec.status === 'PRESENT' && (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Present</span>
                           </span>
-                          {rec.penaltyDeducted > 0 && (
-                            <span className="block text-[10px] font-extrabold text-rose-600 mt-0.5 font-mono tabular-nums">
-                              -৳{rec.penaltyDeducted}
+                        )}
+                        {rec.status === 'ABSENT' && (
+                          <div>
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700">
+                              <XCircle className="w-3.5 h-3.5" />
+                              <span>Absent</span>
                             </span>
-                          )}
-                        </div>
-                      )}
-                      {rec.status === 'LEAVE' && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                          <Clock className="w-3 h-3 text-amber-600" />
-                          Leave
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Member Fine Ledger History */}
-          {transactions.filter((tx) => tx.memberId === member.id).length > 0 && (
-            <div className="mt-4 pt-3 border-t border-[#E2E8F0] space-y-2">
-              <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] flex items-center gap-1.5">
-                <FileText className="w-3 h-3 text-[#2563EB]" />
-                Wallet Transaction Logs
-              </h4>
-              <div className="space-y-1.5">
-                {transactions
-                  .filter((tx) => tx.memberId === member.id)
-                  .map((tx) => (
-                    <div
-                      key={tx.id}
-                      className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs flex items-center justify-between"
-                    >
-                      <div>
-                        <span className="font-bold text-[#142B4A]">{tx.reason}</span>
-                        <span className="text-[10px] text-[#64748B] block font-mono mt-0.5">
-                          {new Date(tx.createdAt).toLocaleDateString()} · Balance: ৳{tx.previousBalance} → ৳{tx.newBalance}
-                        </span>
+                            {rec.penaltyDeducted > 0 && (
+                              <span className="block text-[11px] font-mono font-semibold text-rose-700 tabular-nums">
+                                -BDT {rec.penaltyDeducted}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        {rec.status === 'LEAVE' && (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700">
+                            <Clock className="w-3.5 h-3.5" />
+                            <span>Leave</span>
+                          </span>
+                        )}
                       </div>
-                      <span
-                        className={`font-mono font-bold tabular-nums ${
-                          tx.type === 'PENALTY' || tx.type === 'ADMIN_DEBIT'
-                            ? 'text-rose-600'
-                            : 'text-[#047857]'
-                        }`}
-                      >
-                        {tx.type === 'PENALTY' || tx.type === 'ADMIN_DEBIT' ? '-' : '+'}৳{tx.amount}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {memberTransactions.length > 0 && (
+            <div className="space-y-2 pt-2 border-t border-slate-200">
+              <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5" />
+                <span>Wallet Transaction Logs</span>
+              </h4>
+              <div className="border border-slate-200 rounded-md divide-y divide-slate-200 overflow-hidden">
+                {memberTransactions.map((tx) => (
+                  <div
+                    key={tx.id}
+                    className="px-3.5 py-2.5 bg-white text-xs flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-medium text-slate-900 block truncate">{tx.reason}</span>
+                      <span className="text-[11px] text-slate-500 font-mono tabular-nums">
+                        {new Date(tx.createdAt).toLocaleDateString()} · Balance: BDT{' '}
+                        {tx.previousBalance} → BDT {tx.newBalance}
                       </span>
                     </div>
-                  ))}
+                    <span
+                      className={`font-mono font-semibold tabular-nums shrink-0 ${
+                        tx.type === 'PENALTY' || tx.type === 'ADMIN_DEBIT'
+                          ? 'text-rose-700'
+                          : 'text-emerald-700'
+                      }`}
+                    >
+                      {tx.type === 'PENALTY' || tx.type === 'ADMIN_DEBIT' ? '-' : '+'}BDT {tx.amount}
+                    </span>
+                  </div>
+                ))}
               </div>
             </div>
           )}
         </div>
 
-        {/* Modal Footer (Sleek) */}
-        <div className="px-4 sm:px-5 py-2.5 sm:py-3 border-t border-[#E2E8F0] bg-[#F8FAFC] flex justify-end">
+        <div className="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-bold rounded-xl bg-[#142B4A] hover:bg-[#1E3A5F] text-white shadow-xs transition"
+            className="min-h-[38px] px-4 text-xs font-semibold rounded-md bg-[#0F294A] hover:bg-[#1E3A5F] text-white transition-colors"
           >
-            Close Details
+            Close
           </button>
         </div>
       </div>

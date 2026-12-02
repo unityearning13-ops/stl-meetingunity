@@ -9,6 +9,7 @@ export interface STL {
   name: string;
   phone: string;
   password: string;
+  parentStlId?: string;
   createdAt: string;
   updatedAt?: string;
 }

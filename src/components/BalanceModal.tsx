@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, PlusCircle, MinusCircle, Wallet, AlertCircle, FileText } from 'lucide-react';
+import { X, PlusCircle, MinusCircle, AlertCircle, FileText } from 'lucide-react';
 import { Member } from '../types';
 import { adjustMemberBalance } from '../services/firestoreService';
 
@@ -31,16 +31,14 @@ export const BalanceModal: React.FC<BalanceModalProps> = ({
       return;
     }
     if (!reason.trim()) {
-      setErrorMsg('Please enter a note / reason for this balance adjustment.');
+      setErrorMsg('Please enter a note or reason for this balance adjustment.');
       return;
     }
 
     try {
       setIsSubmitting(true);
       setErrorMsg('');
-
       await adjustMemberBalance(member.id, amount, type, reason.trim());
-
       onSaved();
       onClose();
     } catch (err) {
@@ -57,148 +55,153 @@ export const BalanceModal: React.FC<BalanceModalProps> = ({
       : member.balance - (Number(amount) || 0);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#142B4A]/40 backdrop-blur-md animate-fade-in">
-      <div className="bg-white border border-[#E2E8F0] rounded-3xl shadow-[0_20px_50px_rgba(20,43,74,0.15)] max-w-md w-full overflow-hidden text-[#142B4A]">
-        <div className="px-6 py-5 border-b border-[#E2E8F0] flex items-center justify-between bg-[#F8FAFC]">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-[#047857] border border-emerald-200 flex items-center justify-center shrink-0">
-              <Wallet className="w-5 h-5 text-[#10B981]" />
-            </div>
-            <div>
-              <h3 className="text-base font-extrabold text-[#142B4A] tracking-tight">Adjust Member Balance</h3>
-              <p className="text-xs text-[#64748B]">
-                Wallet balance management for {member.name}
-              </p>
-            </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+      <div className="bg-white border border-slate-200 rounded-lg shadow-xl max-w-md w-full overflow-hidden text-slate-900">
+        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              Wallet Ledger Adjustment
+            </p>
+            <h3 className="font-display text-base font-bold text-slate-900 tracking-tight">
+              {member.name}
+            </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-[#64748B] hover:text-[#142B4A] rounded-xl hover:bg-[#E2E8F0] transition"
+            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center text-slate-500 hover:text-slate-900 rounded-md hover:bg-slate-200/60 transition-colors"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {errorMsg && (
-            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-[#DC2626] text-xs font-bold flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-[#DC2626]" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
+        <form onSubmit={handleSubmit}>
+          <div className="p-5 space-y-4">
+            {errorMsg && (
+              <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
 
-          {/* Current balance card */}
-          <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#CBD5E1] flex items-center justify-between">
+            <div className="grid grid-cols-2 divide-x divide-slate-200 bg-slate-50 border border-slate-200 rounded-md">
+              <div className="p-3">
+                <span className="text-[11px] font-medium text-slate-500 block">
+                  Current Balance
+                </span>
+                <span className="font-mono text-base font-bold text-slate-900 tabular-nums">
+                  BDT {member.balance.toLocaleString()}
+                </span>
+              </div>
+              <div className="p-3 text-right">
+                <span className="text-[11px] font-medium text-slate-500 block">
+                  Projected Balance
+                </span>
+                <span
+                  className={`font-mono text-base font-bold tabular-nums ${
+                    calculatedNewBalance >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                  }`}
+                >
+                  BDT {calculatedNewBalance.toLocaleString()}
+                </span>
+              </div>
+            </div>
+
             <div>
-              <span className="text-[11px] text-[#64748B] block font-semibold">Current Balance</span>
-              <span className="text-base font-extrabold text-[#142B4A] font-mono tabular-nums">
-                ৳{member.balance.toLocaleString()}
-              </span>
-            </div>
-            <div className="text-right">
-              <span className="text-[11px] text-[#64748B] block font-semibold">After Adjustment</span>
-              <span
-                className={`text-base font-extrabold font-mono tabular-nums ${
-                  calculatedNewBalance >= 0 ? 'text-[#047857]' : 'text-[#DC2626]'
-                }`}
-              >
-                ৳{calculatedNewBalance.toLocaleString()}
-              </span>
-            </div>
-          </div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Adjustment Type
+              </label>
+              <div className="grid grid-cols-2 rounded-md border border-slate-200 overflow-hidden divide-x divide-slate-200 bg-slate-50">
+                <button
+                  type="button"
+                  onClick={() => setType('ADMIN_CREDIT')}
+                  className={`min-h-[40px] px-3 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                    type === 'ADMIN_CREDIT'
+                      ? 'bg-emerald-700 text-white'
+                      : 'text-slate-700 hover:bg-white'
+                  }`}
+                >
+                  <PlusCircle className="w-3.5 h-3.5" />
+                  <span>Credit (+)</span>
+                </button>
 
-          {/* Credit vs Debit Action Toggle */}
-          <div>
-            <label className="block text-xs font-bold text-[#142B4A] mb-1.5">
-              Adjustment Type
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setType('ADMIN_CREDIT')}
-                className={`py-2.5 px-3 text-xs font-bold rounded-xl border flex items-center justify-center gap-1.5 transition min-h-[42px] ${
-                  type === 'ADMIN_CREDIT'
-                    ? 'bg-emerald-50 text-[#047857] border-emerald-300 ring-2 ring-[#10B981]/30 shadow-xs'
-                    : 'bg-[#F8FAFC] text-[#64748B] border-[#CBD5E1] hover:bg-white'
-                }`}
-              >
-                <PlusCircle className="w-4 h-4 text-[#10B981]" />
-                Add Money (Credit)
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setType('ADMIN_DEBIT')}
-                className={`py-2.5 px-3 text-xs font-bold rounded-xl border flex items-center justify-center gap-1.5 transition min-h-[42px] ${
-                  type === 'ADMIN_DEBIT'
-                    ? 'bg-rose-50 text-[#DC2626] border-rose-300 ring-2 ring-rose-400/30 shadow-xs'
-                    : 'bg-[#F8FAFC] text-[#64748B] border-[#CBD5E1] hover:bg-white'
-                }`}
-              >
-                <MinusCircle className="w-4 h-4 text-[#DC2626]" />
-                Deduct Money (Debit)
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setType('ADMIN_DEBIT')}
+                  className={`min-h-[40px] px-3 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                    type === 'ADMIN_DEBIT'
+                      ? 'bg-rose-700 text-white'
+                      : 'text-slate-700 hover:bg-white'
+                  }`}
+                >
+                  <MinusCircle className="w-3.5 h-3.5" />
+                  <span>Debit (-)</span>
+                </button>
+              </div>
             </div>
-          </div>
 
-          {/* Amount input */}
-          <div>
-            <label className="block text-xs font-bold text-[#142B4A] mb-1.5">
-              Amount <span className="text-rose-500">*</span>
-            </label>
-            <div className="relative">
-              <span className="absolute left-3.5 top-2.5 text-[#64748B] font-bold text-sm">৳</span>
-              <input
-                type="number"
-                min="1"
-                step="1"
-                value={amount}
-                onChange={(e) => setAmount(Number(e.target.value))}
-                placeholder="e.g. 200"
-                required
-                className="w-full pl-8 pr-3.5 py-2.5 bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl text-xs text-[#142B4A] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB] font-mono font-bold"
-              />
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Amount (BDT) <span className="text-rose-600">*</span>
+              </label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-mono font-semibold text-xs">
+                  BDT
+                </span>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={amount}
+                  onChange={(e) => setAmount(Number(e.target.value))}
+                  placeholder="e.g. 200"
+                  required
+                  className="w-full pl-12 pr-3 min-h-[40px] bg-white border border-slate-300 rounded-md font-mono text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0F294A]/20 focus:border-[#0F294A]"
+                />
+              </div>
             </div>
-          </div>
 
-          {/* Reason note */}
-          <div>
-            <label className="block text-xs font-bold text-[#142B4A] mb-1.5">
-              Adjustment Reason / Note <span className="text-rose-500">*</span>
-            </label>
-            <div className="relative">
-              <FileText className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-3 pointer-events-none" />
-              <input
-                type="text"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder="e.g. Meeting incentive, Fine refund, Balance correction"
-                required
-                className="w-full pl-10 pr-3.5 py-2.5 bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl text-xs text-[#142B4A] placeholder-[#94A3B8] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
-              />
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Adjustment Reason / Note <span className="text-rose-600">*</span>
+              </label>
+              <div className="relative">
+                <FileText className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="e.g. Meeting incentive, Fine refund, Balance correction"
+                  required
+                  className="w-full pl-9 pr-3 min-h-[40px] bg-white border border-slate-300 rounded-md text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0F294A]/20 focus:border-[#0F294A]"
+                />
+              </div>
             </div>
           </div>
 
-          <div className="pt-2 flex justify-end space-x-2">
+          <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 text-xs font-bold rounded-xl bg-[#F4F6F9] hover:bg-[#E2E8F0] text-[#64748B] transition border border-[#CBD5E1]"
+              className="min-h-[40px] px-4 text-xs font-medium rounded-md bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className={`px-5 py-2.5 text-xs font-bold rounded-xl text-white shadow-sm transition flex items-center gap-1.5 disabled:opacity-50 min-h-[40px] ${
+              className={`min-h-[40px] px-5 text-xs font-semibold rounded-md text-white transition-colors disabled:opacity-50 ${
                 type === 'ADMIN_CREDIT'
-                  ? 'bg-[#10B981] hover:bg-emerald-600'
-                  : 'bg-[#DC2626] hover:bg-rose-700'
+                  ? 'bg-emerald-700 hover:bg-emerald-800'
+                  : 'bg-rose-700 hover:bg-rose-800'
               }`}
             >
-              {isSubmitting ? 'Updating...' : type === 'ADMIN_CREDIT' ? 'Confirm Credit' : 'Confirm Debit'}
+              {isSubmitting
+                ? 'Updating...'
+                : type === 'ADMIN_CREDIT'
+                ? 'Confirm Credit'
+                : 'Confirm Debit'}
             </button>
           </div>
         </form>

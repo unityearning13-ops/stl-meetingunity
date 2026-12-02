@@ -7,7 +7,8 @@
       "properties": {
         "name": { "type": "string", "maxLength": 100, "description": "Full name of the STL" },
         "phone": { "type": "string", "maxLength": 20, "description": "Phone number used for login" },
-        "password": { "type": "string", "maxLength": 50, "description": "Login password set by Admin" },
+        "password": { "type": "string", "maxLength": 50, "description": "Login password set by Admin or creator STL" },
+        "parentStlId": { "type": "string", "maxLength": 128, "description": "Optional ID of parent STL if created from an STL account" },
         "createdAt": { "type": "string", "description": "ISO timestamp of account creation" },
         "updatedAt": { "type": "string", "description": "ISO timestamp of last update" }
       },
