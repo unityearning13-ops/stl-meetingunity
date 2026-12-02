@@ -64,7 +64,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   transactions,
   settings,
   activeTab,
-  setActiveTab,
 }) => {
   const [stlModalOpen, setStlModalOpen] = useState(false);
   const [stlToEdit, setStlToEdit] = useState<STL | null>(null);
@@ -330,18 +329,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
     doc.save(`Attendance_Report_${today.toISOString().split('T')[0]}.pdf`);
   };
-
-  const mobileTabs: Array<{
-    id: 'stls' | 'team_leaders' | 'team_trainers' | 'attendance' | 'sheet' | 'finances';
-    label: string;
-  }> = [
-    { id: 'stls', label: `STLs (${stls.length})` },
-    { id: 'team_leaders', label: 'Leaders' },
-    { id: 'team_trainers', label: 'Trainers' },
-    { id: 'attendance', label: 'Attendance' },
-    { id: 'sheet', label: 'Monthly Sheet' },
-    { id: 'finances', label: 'Fines & Wallets' },
-  ];
 
   const renderRosterTable = (
     list: Member[],
@@ -650,91 +637,60 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         />
       )}
 
-      {/* Unified 4-Column Executive KPI Strip */}
+      {/* Compact 4-Metric Summary Strip */}
       <div className="bg-white border border-slate-200 rounded-lg grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
-        <div className="px-4 py-4 sm:px-5">
+        <div className="px-4 py-3 sm:px-5 sm:py-3.5">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             Authorized STLs
           </p>
-          <p className="font-mono text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+          <p className="font-mono text-xl sm:text-2xl font-bold text-slate-900 mt-0.5 tabular-nums">
             {stls.length}
           </p>
-          <p className="text-xs text-slate-500 mt-0.5">Active Sub Team Leaders</p>
         </div>
 
-        <div className="px-4 py-4 sm:px-5">
+        <div className="px-4 py-3 sm:px-5 sm:py-3.5">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             Team Roster
           </p>
-          <p className="font-mono text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+          <p className="font-mono text-xl sm:text-2xl font-bold text-slate-900 mt-0.5 tabular-nums">
             {members.length}
           </p>
-          <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-            {teamLeadersList.length} Leaders · {teamTrainersList.length} Trainers
+          <p className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
+            {teamLeadersList.length} TL · {teamTrainersList.length} TT
           </p>
         </div>
 
-        <div className="px-4 py-4 sm:px-5">
+        <div className="px-4 py-3 sm:px-5 sm:py-3.5">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Total Member Capital
+            Total Capital
           </p>
-          <p className="font-mono text-2xl font-bold text-emerald-700 mt-1 tabular-nums">
+          <p className="font-mono text-xl sm:text-2xl font-bold text-emerald-700 mt-0.5 tabular-nums">
             BDT {financialMetrics.totalBalance.toLocaleString()}
           </p>
-          <p className="text-xs text-slate-500 mt-0.5">Combined wallet balance</p>
         </div>
 
-        <div className="px-4 py-4 sm:px-5">
+        <div className="px-4 py-3 sm:px-5 sm:py-3.5">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             Monthly Fines
           </p>
-          <p className="font-mono text-2xl font-bold text-rose-700 mt-1 tabular-nums">
+          <p className="font-mono text-xl sm:text-2xl font-bold text-rose-700 mt-0.5 tabular-nums">
             BDT {financialMetrics.monthlyFines.toLocaleString()}
           </p>
-          <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-            Rate: BDT {settings.absentPenaltyAmount || 50} / absence
+          <p className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
+            Fine: BDT {settings.absentPenaltyAmount || 50}
           </p>
         </div>
-      </div>
-
-      {/* Compact Mobile/Tablet Underline Switcher (Desktop uses Top Navbar) */}
-      <div className="lg:hidden flex items-center gap-5 border-b border-slate-200 overflow-x-auto no-scrollbar px-1">
-        {mobileTabs.map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => {
-                setActiveTab(tab.id);
-                setSearchQuery('');
-              }}
-              className={`py-2.5 text-xs font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                isActive
-                  ? 'border-[#0F294A] text-[#0F294A] font-semibold'
-                  : 'border-transparent text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
       </div>
 
       {/* TAB 1: STL ACCOUNTS */}
       {activeTab === 'stls' && (
         <div className="space-y-4">
-          <div className="bg-white border border-slate-200 rounded-lg px-4 py-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-                Sub Team Leader (STL) Directory
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Inspect each STL&apos;s assigned Team Leaders, Team Trainers, sub-STLs, and login credentials.
-              </p>
-            </div>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-200">
+            <h2 className="font-display text-lg font-bold text-slate-900 tracking-tight">
+              STL Directory
+            </h2>
 
-            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <div className="flex flex-wrap items-center gap-2">
               {stls.length > 0 && (
                 <button
                   type="button"
@@ -748,7 +704,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   }}
                   className="min-h-[40px] px-3.5 rounded-md bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-medium transition-colors whitespace-nowrap"
                 >
-                  {stls.every((s) => expandedStlIds[s.id]) ? 'Collapse All Rosters' : 'Expand All Rosters'}
+                  {stls.every((s) => expandedStlIds[s.id]) ? 'Collapse Rosters' : 'Expand Rosters'}
                 </button>
               )}
 
@@ -761,7 +717,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 className="min-h-[40px] px-4 rounded-md bg-[#0F294A] hover:bg-[#1E3A5F] text-white text-xs font-semibold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
-                <span>Create STL Account</span>
+                <span>Create STL</span>
               </button>
             </div>
           </div>
@@ -1235,15 +1191,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* TAB 2: TEAM LEADERS */}
       {activeTab === 'team_leaders' && (
         <div className="space-y-4">
-          <div className="bg-white border border-slate-200 rounded-lg px-4 py-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-                Team Leaders Directory
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Register and track Team Leaders assigned under Sub Team Leaders.
-              </p>
-            </div>
+          <div className="flex items-center justify-between gap-3 pb-2 border-b border-slate-200">
+            <h2 className="font-display text-lg font-bold text-slate-900 tracking-tight">
+              Team Leaders
+            </h2>
 
             <button
               type="button"
@@ -1252,10 +1203,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 setMemberToEdit(null);
                 setMemberModalOpen(true);
               }}
-              className="min-h-[40px] px-4 rounded-md bg-[#0F294A] hover:bg-[#1E3A5F] text-white text-xs font-semibold transition-colors inline-flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap"
+              className="min-h-[40px] px-4 rounded-md bg-[#0F294A] hover:bg-[#1E3A5F] text-white text-xs font-semibold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
-              <span>Add Team Leader</span>
+              <span>Add Leader</span>
             </button>
           </div>
 
@@ -1305,15 +1256,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* TAB 3: TEAM TRAINERS */}
       {activeTab === 'team_trainers' && (
         <div className="space-y-4">
-          <div className="bg-white border border-slate-200 rounded-lg px-4 py-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-                Team Trainers Directory
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Register and track Team Trainers assigned under Sub Team Leaders.
-              </p>
-            </div>
+          <div className="flex items-center justify-between gap-3 pb-2 border-b border-slate-200">
+            <h2 className="font-display text-lg font-bold text-slate-900 tracking-tight">
+              Team Trainers
+            </h2>
 
             <button
               type="button"
@@ -1322,10 +1268,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 setMemberToEdit(null);
                 setMemberModalOpen(true);
               }}
-              className="min-h-[40px] px-4 rounded-md bg-[#0F294A] hover:bg-[#1E3A5F] text-white text-xs font-semibold transition-colors inline-flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap"
+              className="min-h-[40px] px-4 rounded-md bg-[#0F294A] hover:bg-[#1E3A5F] text-white text-xs font-semibold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
-              <span>Add Team Trainer</span>
+              <span>Add Trainer</span>
             </button>
           </div>
 
@@ -1375,24 +1321,31 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* TAB 4: ATTENDANCE SUMMARY */}
       {activeTab === 'attendance' && (
         <div className="space-y-5">
-          <div className="bg-white border border-slate-200 rounded-lg px-4 py-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h2 className="font-display text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-                Attendance Summary &amp; Audit Logs
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Current month attendance totals, deducted fines, and STL day-level controls.
-              </p>
-            </div>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-200">
+            <h2 className="font-display text-lg font-bold text-slate-900 tracking-tight">
+              Attendance Summary
+            </h2>
 
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={handleExportAdminPDF}
-                className="min-h-[40px] px-4 rounded-md bg-[#0F294A] hover:bg-[#1E3A5F] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                className="min-h-[40px] px-3.5 rounded-md bg-[#0F294A] hover:bg-[#1E3A5F] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
               >
                 <FileText className="w-4 h-4" />
-                <span>Export PDF Report</span>
+                <span>Export PDF</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setManageAttendanceSTL(stls[0] || null);
+                  setManageAttendanceModalOpen(true);
+                }}
+                className="min-h-[40px] px-3.5 rounded-md bg-white border border-slate-300 hover:bg-slate-50 text-slate-900 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+              >
+                <CalendarCheck className="w-4 h-4 text-[#0F294A]" />
+                <span>Manage STL Day</span>
               </button>
 
               {stls.length > 1 && (
@@ -1410,29 +1363,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </select>
               )}
             </div>
-          </div>
-
-          <div className="bg-white border border-slate-200 rounded-lg px-4 py-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-semibold text-slate-900">
-                STL Daily Attendance Controller
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Select any Sub Team Leader to edit submitted daily attendance or clear a full day and refund fines.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setManageAttendanceSTL(stls[0] || null);
-                setManageAttendanceModalOpen(true);
-              }}
-              className="min-h-[40px] px-4 rounded-md bg-white border border-slate-300 hover:bg-slate-50 text-slate-900 text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap transition-colors"
-            >
-              <CalendarCheck className="w-4 h-4 text-[#0F294A]" />
-              <span>Manage STL Day Attendance</span>
-            </button>
           </div>
 
           {renderAttendanceSummaryTable(
@@ -1454,18 +1384,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* TAB 5: FINANCES & PENALTY */}
       {activeTab === 'finances' && (
         <div className="space-y-5">
-          <div className="bg-white border border-slate-200 rounded-lg p-5 sm:p-6">
+          <div className="bg-white border border-slate-200 rounded-lg p-5">
             <h3 className="font-display text-base font-bold text-slate-900">
-              Absent Penalty Configuration
+              Absent Penalty Rate
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Amount in BDT automatically deducted from a member&apos;s wallet when marked Absent.
-            </p>
 
             {settingsSuccess && (
               <div className="mt-3 px-3.5 py-2.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
-                <span>Penalty rate updated and synchronized across all active sessions.</span>
+                <span>Penalty rate updated.</span>
               </div>
             )}
 
@@ -1478,7 +1405,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             <form
               onSubmit={handleSavePenalty}
-              className="mt-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
+              className="mt-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
             >
               <div className="relative w-full sm:w-64">
                 <span className="absolute left-3 top-2.5 text-slate-500 font-mono text-xs font-semibold">
@@ -1500,22 +1427,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 disabled={isSavingSettings}
                 className="min-h-[40px] px-5 rounded-md bg-[#0F294A] hover:bg-[#1E3A5F] font-semibold text-xs text-white transition-colors disabled:opacity-50 whitespace-nowrap"
               >
-                {isSavingSettings ? 'Saving...' : 'Save Penalty Rate'}
+                {isSavingSettings ? 'Saving...' : 'Save Rate'}
               </button>
             </form>
           </div>
 
           <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200">
+            <div className="px-5 py-3.5 border-b border-slate-200">
               <h3 className="font-display text-base font-bold text-slate-900">
                 Member Wallet Balances{' '}
                 <span className="font-mono text-sm font-medium text-slate-500 tabular-nums">
                   ({members.length})
                 </span>
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Credit or debit member balances with auditable ledger transaction records.
-              </p>
             </div>
 
             {members.length === 0 ? (

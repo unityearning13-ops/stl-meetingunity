@@ -267,15 +267,10 @@ export const MonthlySheetView: React.FC<MonthlySheetViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Header & Controls */}
-      <div className="bg-white border border-slate-200 rounded-lg px-4 py-4 sm:px-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display text-base font-bold text-slate-900 tracking-tight">
-            Monthly Attendance Report
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            {activeSTL ? `STL Unit: ${activeSTL.name}` : 'Consolidated Organization Register'}
-          </p>
-        </div>
+      <div className="bg-white border border-slate-200 rounded-lg px-4 py-3.5 sm:px-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <h2 className="font-display text-base font-bold text-slate-900 tracking-tight">
+          {activeSTL ? `${activeSTL.name} — Monthly Sheet` : 'Monthly Attendance Sheet'}
+        </h2>
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex items-center bg-slate-50 border border-slate-200 rounded-md">

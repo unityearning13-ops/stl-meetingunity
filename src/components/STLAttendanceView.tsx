@@ -9,12 +9,10 @@ import {
   ChevronLeft,
   ChevronRight,
   UserCheck,
-  FileSpreadsheet,
   RotateCcw,
   Eye,
   X,
   AlertCircle,
-  Users,
   Plus,
   Trash2,
   Edit2,
@@ -45,6 +43,8 @@ interface STLAttendanceViewProps {
   members: Member[];
   attendance: Attendance[];
   settings: SystemSettings;
+  activeSection?: 'DAILY' | 'SHEET' | 'MANAGE';
+  onSectionChange?: (section: 'DAILY' | 'SHEET' | 'MANAGE') => void;
   onOpenLogin: (role: 'ADMIN' | 'STL') => void;
   onOpenMemberDetail: (member: Member) => void;
   onLogout?: () => void;
@@ -56,6 +56,7 @@ export const STLAttendanceView: React.FC<STLAttendanceViewProps> = ({
   members,
   attendance,
   settings,
+  activeSection = 'DAILY',
 }) => {
   const getTodayString = () => {
     const d = new Date();
@@ -75,7 +76,7 @@ export const STLAttendanceView: React.FC<STLAttendanceViewProps> = ({
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
   const [saveErrorMsg, setSaveErrorMsg] = useState<string | null>(null);
   const [inspectedMember, setInspectedMember] = useState<Member | null>(null);
-  const [viewMode, setViewMode] = useState<'DAILY' | 'SHEET' | 'MANAGE'>('DAILY');
+  const viewMode = activeSection;
 
   // Team creation/edit modal states (for STL portal)
   const [memberModalOpen, setMemberModalOpen] = useState(false);
@@ -683,99 +684,36 @@ export const STLAttendanceView: React.FC<STLAttendanceViewProps> = ({
         />
       )}
 
-      {/* Top Register Header */}
-      <div className="bg-white border border-slate-200 rounded-lg px-4 py-4 sm:px-6 sm:py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Meeting Attendance &amp; Roster Portal
-          </p>
-          <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            {activeSTL ? activeSTL.name : 'Attendance Portal'}
+      {/* Clean Compact Unit Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200">
+        <div className="flex items-baseline justify-between sm:justify-start gap-3">
+          <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+            {viewMode === 'SHEET'
+              ? 'Monthly Sheet'
+              : viewMode === 'MANAGE'
+              ? 'Manage Team'
+              : 'Daily Attendance'}
           </h2>
-          <p className="text-xs text-slate-600">
-            {activeSTL ? (
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span>
-                  Phone:{' '}
-                  <strong className="font-mono font-semibold text-slate-900 tabular-nums">
-                    {activeSTL.phone}
-                  </strong>
-                </span>
-                <span className="text-slate-300">·</span>
-                <span className="font-medium text-slate-800 tabular-nums">
-                  {teamLeaders.length} Team Leaders
-                </span>
-                <span className="text-slate-300">·</span>
-                <span className="font-medium text-slate-800 tabular-nums">
-                  {teamTrainers.length} Team Trainers
-                </span>
-              </span>
-            ) : (
-              'Select an STL unit to record attendance'
-            )}
-          </p>
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full lg:w-auto">
-          {manageableSTLs.length > 1 && (
-            <select
-              value={selectedSTLId}
-              onChange={(e) => setSelectedSTLId(e.target.value)}
-              className="bg-white border border-slate-300 text-slate-900 text-xs font-medium rounded-md px-3 min-h-[40px] focus:outline-none focus:ring-2 focus:ring-[#0F294A]/20 focus:border-[#0F294A] w-full sm:w-auto"
-            >
-              {manageableSTLs.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {session?.role === 'STL' && s.id === session.stl?.id
-                    ? `My STL: ${s.name}`
-                    : `STL: ${s.name}`}
-                </option>
-              ))}
-            </select>
+          {activeSTL && (
+            <span className="text-xs text-slate-500 font-mono tabular-nums">
+              {activeSTL.name} · {teamLeaders.length} TL · {teamTrainers.length} TT
+            </span>
           )}
-
-          <div className="inline-flex items-center bg-slate-100 p-1 rounded-md border border-slate-200 text-xs w-full sm:w-auto overflow-x-auto">
-            <button
-              type="button"
-              onClick={() => setViewMode('DAILY')}
-              className={`flex-1 sm:flex-none px-3.5 min-h-[36px] rounded font-medium transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                viewMode === 'DAILY'
-                  ? 'bg-[#0F294A] text-white'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Calendar className="w-3.5 h-3.5" />
-              <span>Daily Marking</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setViewMode('SHEET')}
-              className={`flex-1 sm:flex-none px-3.5 min-h-[36px] rounded font-medium transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                viewMode === 'SHEET'
-                  ? 'bg-[#0F294A] text-white'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span>Monthly Sheet</span>
-            </button>
-
-            {session?.role === 'STL' && (
-              <button
-                type="button"
-                onClick={() => setViewMode('MANAGE')}
-                className={`flex-1 sm:flex-none px-3.5 min-h-[36px] rounded font-medium transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                  viewMode === 'MANAGE'
-                    ? 'bg-[#0F294A] text-white'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Users className="w-3.5 h-3.5" />
-                <span>Manage Team</span>
-              </button>
-            )}
-          </div>
         </div>
+
+        {manageableSTLs.length > 1 && (
+          <select
+            value={selectedSTLId}
+            onChange={(e) => setSelectedSTLId(e.target.value)}
+            className="bg-white border border-slate-300 text-slate-900 text-xs font-medium rounded-md px-3 min-h-[40px] focus:outline-none focus:ring-2 focus:ring-[#0F294A]/20 focus:border-[#0F294A] w-full sm:w-auto"
+          >
+            {manageableSTLs.map((s) => (
+              <option key={s.id} value={s.id}>
+                STL: {s.name}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
       {saveSuccessMsg && (
@@ -812,37 +750,25 @@ export const STLAttendanceView: React.FC<STLAttendanceViewProps> = ({
         />
       ) : viewMode === 'MANAGE' && session?.role === 'STL' ? (
         <div className="space-y-5">
-          {/* Team Creation Toolbar */}
-          <div className="bg-white border border-slate-200 rounded-lg px-4 py-4 sm:px-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <h3 className="font-display text-base font-bold text-slate-900 tracking-tight">
-                Team Management
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Add, edit, or delete Team Leaders and Team Trainers directly under{' '}
-                <strong className="text-slate-800">{activeSTL?.name}</strong>. Changes synchronize with Admin immediately.
-              </p>
-            </div>
+          {/* Team Creation Actions */}
+          <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => openAddMemberModal('TEAM_LEADER')}
+              className="min-h-[42px] px-3.5 rounded-md bg-[#0F294A] hover:bg-[#1E3A5F] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Leader</span>
+            </button>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => openAddMemberModal('TEAM_LEADER')}
-                className="min-h-[40px] px-3.5 rounded-md bg-[#0F294A] hover:bg-[#1E3A5F] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Add Team Leader</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => openAddMemberModal('TEAM_TRAINER')}
-                className="min-h-[40px] px-3.5 rounded-md bg-white hover:bg-slate-50 text-slate-900 border border-slate-300 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Add Team Trainer</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => openAddMemberModal('TEAM_TRAINER')}
+              className="min-h-[42px] px-3.5 rounded-md bg-white hover:bg-slate-50 text-slate-900 border border-slate-300 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Trainer</span>
+            </button>
           </div>
 
           {renderManageMemberTable('Team Leaders', 'TEAM_LEADER', 'TL', teamLeaders)}
